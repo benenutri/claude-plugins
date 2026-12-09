@@ -1,11 +1,14 @@
 # Plugin `benenutri` para Claude Code
 
 Marketplace e plugin da Benenutri para os projetos que rodam na plataforma
-Mitra (`p-NNNNN`). Duas skills:
+Mitra (`p-NNNNN`). Três skills:
 
 - `benenutri:design` — design system, marca e convenções visuais;
 - `benenutri:mitra-escopo` — escopar, desenvolver localmente e publicar na
-  Mitra (ver [`skills/mitra-escopo/README.md`](skills/mitra-escopo/README.md)).
+  Mitra (ver [`skills/mitra-escopo/README.md`](skills/mitra-escopo/README.md));
+- `benenutri:qa-ui` — QA pós-entrega: percorre as telas em 3 viewports, testa
+  as funções e gera `qa-report.md` com bugs visuais, componentes quebrados e
+  desvios de UX/UI e do `design.md`.
 
 O plugin não é documentação avulsa: ele carrega a skill `design`, que instrui o
 agente sobre **quando** ler cada seção do sistema visual e como aplicá-la sem
@@ -23,6 +26,7 @@ que valem como lei, com a regra de ouro herdada:
 | `.claude-plugin/marketplace.json` | marketplace `benenutri` (um plugin, na raiz) |
 | `.claude-plugin/plugin.json` | manifesto do plugin |
 | `skills/mitra-escopo/` | skill `mitra-escopo`: escopo, dev local e publicação na Mitra |
+| `skills/qa-ui/` | skill `qa-ui`: fluxo de QA, `audit.js` (checagens medidas no DOM) e `test/fixture.html` (página com bugs plantados para validar o script) |
 | `skills/design/SKILL.md` | a skill: qual modo usar (instalar, portar, construir, revisar, marca, tema escuro) |
 | `skills/design/assets/design.md` | sistema visual normativo — tokens, tipografia, cores, forma, primitivos, vocabulário, padrões de tela, marca, gráficos e BI, checklist |
 | `skills/design/assets/README.md` | mapa arquivo → destino ao instalar num projeto novo |

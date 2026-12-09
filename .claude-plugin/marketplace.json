@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "benenutri",
-      "description": "Skills da Benenutri para os projetos Mitra: benenutri:design e benenutri:mitra-escopo.",
+      "description": "Skills da Benenutri para os projetos Mitra: benenutri:design, benenutri:mitra-escopo e benenutri:qa-ui.",
       "source": "./",
       "category": "development"
     }

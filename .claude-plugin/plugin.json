@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "benenutri",
-  "version": "0.12.0",
-  "description": "Skills da Benenutri para os projetos Mitra (p-NNNNN): design (design system, marca e convenções visuais) e mitra-escopo (escopar, desenvolver localmente e publicar na plataforma Mitra).",
+  "version": "0.13.0",
+  "description": "Skills da Benenutri para os projetos Mitra (p-NNNNN): design (design system, marca e convenções visuais), mitra-escopo (escopar, desenvolver localmente e publicar na plataforma Mitra) e qa-ui (QA pós-entrega de telas, funções e bugs visuais).",
   "author": {
     "name": "Isaac Portela"
   },

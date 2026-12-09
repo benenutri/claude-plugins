@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Página com bugs propositais para validar ../audit.js.
+     Abra no browser, rode o audit e confira: cada [esperado: tipo] deve aparecer; #ok-* não deve. -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>fixture qa-ui</title>
+<style>body{font:16px sans-serif;margin:16px;background:#fff;color:#111}</style></head>
+<body>
+  <button id="ok-salvar" style="padding:12px 20px;background:#05703a;color:#fff;border:0">Salvar</button>
+  <a id="ok-link" href="#" style="display:inline-block;padding:12px">Ver pedidos</a>
+  <label>Nome <input id="ok-nome"></label>
+
+  <div style="width:2000px;height:10px;background:#eee"></div>                                  <!-- [esperado: scroll-horizontal, vaza-viewport] -->
+  <img id="quebrada" src="nao-existe.png" alt="logo">                                            <!-- [esperado: imagem-quebrada] -->
+  <button id="icone"><svg width="24" height="24"><circle cx="12" cy="12" r="8"/></svg></button> <!-- [esperado: sem-nome-acessivel] -->
+  <button id="mini" aria-label="fechar" style="width:16px;height:16px;padding:0;font-size:11px">x</button>      <!-- [esperado: alvo-pequeno] -->
+  <div style="position:relative;height:50px">
+    <button id="a1" style="position:absolute;left:0;width:100px;height:40px">Aceitar</button>
+    <button id="a2" style="position:absolute;left:60px;width:100px;height:40px">Recusar</button>  <!-- [esperado: sobreposicao] -->
+  </div>
+  <div id="cortado" style="width:60px;overflow:hidden;white-space:nowrap">Texto muito comprido que é cortado</div> <!-- [esperado: texto-cortado] -->
+  <p id="claro" style="color:#bbb">Texto cinza claro demais</p>                                   <!-- [esperado: contraste-baixo] -->
+  <p id="nan">Total: R$ NaN</p>                                                                   <!-- [esperado: conteudo-invalido] -->
+  <h2 id="i18n">checkout.summary.title</h2>                                                       <!-- [esperado: chave-i18n-crua] -->
+  <span id="dup">a</span><span id="dup">b</span>                                                  <!-- [esperado: id-duplicado] -->
+  <button id="coberto" style="margin-top:20px;padding:10px">Enviar</button>
+  <div style="position:absolute;left:0;width:300px;height:60px;margin-top:-50px;background:rgba(255,0,0,.3)"></div> <!-- [esperado: coberto] -->
+</body>
+</html>
