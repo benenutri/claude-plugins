@@ -734,7 +734,7 @@ precisa reaplicar depois de qualquer `add`.
 | `dialog.tsx` | `Dialog` do `radix-ui` | `rounded-3xl max-h-[90vh]` com corpo em `flex-col` + `overflow-y-auto` (só o miolo rola); cabeçalho e rodapé com filete `rule-row`; botão de fechar `rounded-lg` no canto |
 | `popover.tsx` | `Popover` do `radix-ui` | `rounded-xl border-rule-table shadow-lg` **e `pointer-events-auto`** — ver §9.3 |
 | `command.tsx` | `cmdk` | `rounded-xl`; item `rounded-lg text-[13px]`, selecionado `bg-accent`; **filtro sem acento** — ver §9.3 |
-| `tabs.tsx` | `Tabs` do `radix-ui` | Lista `h-10 rounded-xl bg-muted p-1`; gatilho ativo `bg-card text-primary shadow-sm` |
+| `tabs.tsx` | `Tabs` do `radix-ui` | Lista `h-10 rounded-xl bg-muted p-1`; gatilho ativo `bg-card text-primary shadow-sm`; inativo `text-ink-secondary` (`foreground/60` dá 4,37:1); foco **um anel só** `ring-2 ring-ring/40 outline-none` (o original empilha borda + `ring-[3px]` + `outline-1`) |
 | `chart.tsx` | `recharts` | Wrapper padrão do shadcn, sem diff: ele já traduz os `#ccc` internos do recharts para os tokens. Só entra se houver gráfico, e a cor das séries vem do `ChartConfig` (§12.1), nunca de um `fill` cravado |
 
 Dois acréscimos que o CLI não gera e este design precisa:

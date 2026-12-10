@@ -13,10 +13,13 @@ Entrada: `$ARGUMENTS` (URL e/ou escopo). Sem URL: procure o dev server do projet
 - **Browser:** use a ferramenta que existir, nesta ordem: chrome-devtools MCP, Playwright MCP, browser embutido (`mcp__Claude_Browser__*`), Claude in Chrome. Precisa de: navegar, redimensionar, screenshot, executar JS, console e rede.
 - **Ambiente:** ações que gravam dados (salvar, enviar, excluir, pagar) só em localhost/staging. Em produção, apenas navegar e ler. Na dúvida, pergunte.
 - **Login:** use credenciais de teste do projeto (seed, `.env.example`, fixtures) ou peça para o usuário logar no browser. Nunca digite senha real.
+- **Servidor de outra sessão:** se o dev server/simulador já está rodando por outra sessão, não derrube; suba uma instância própria em outras portas (variáveis de porta e banco do projeto) e devolva o `.claude/launch.json` ao original no fim.
+- **Script longo no browser:** se a ferramenta não aceita colar o `audit.js` inteiro, copie-o para a pasta pública do dev server (ex.: `frontend/public/__qa-audit.js`), rode `eval(await (await fetch('/__qa-audit.js')).text())` e apague o arquivo ao terminar.
 
 ## 1. Mapear telas
 
 - Com código: leia o router (react-router, Next `app/`/`pages/`, vue-router etc.) e o diff da entrega (`git diff --stat` contra a branch base) para priorizar as telas tocadas. Ache o design system (tokens no tailwind config, theme, CSS vars) — valores fora dele são achado.
+- **Escopo:** QA de uma feature cobre a tela dela **e** os componentes compartilhados que ela usa (abas, diálogo, botão) — o defeito do componente aparece em todas as telas, então reporte uma vez, apontando o arquivo do componente.
 - **Projeto Benenutri:** a norma visual é a skill `benenutri:design`. Leia [../design/SKILL.md](../design/SKILL.md) seção "Revisar" e [../design/assets/design.md](../design/assets/design.md) §5 (cores), §13 (movimento e acessibilidade) e §14 (checklist). Cada anti-padrão de lá encontrado na tela é achado **Alto** (reprova revisão); outro desvio do `design.md` é **Médio**. Confira também o tema escuro.
 - Sem código: navegue pelo menu/links a partir da home, mesma origem, até ~30 telas.
 - Liste telas e estados a forçar: vazio, carregando, erro da API, lista longa, texto longo.
@@ -25,15 +28,18 @@ Entrada: `$ARGUMENTS` (URL e/ou escopo). Sem URL: procure o dev server do projet
 
 1. Navegue e espere o conteúdo carregar.
 2. **Console:** erros JS, warnings do framework (key, hydration, prop types). **Rede:** respostas 4xx/5xx e requisições falhas.
-3. **Rode [audit.js](audit.js)** (leia o arquivo e execute o conteúdo como expressão; se a ferramenta exige função, envie `() => ` + conteúdo). Ele devolve achados medidos: scroll horizontal, elemento vazando, texto cortado, imagem quebrada, sobreposição, elemento coberto, alvo de toque pequeno, sem nome acessível, contraste baixo, `undefined`/`NaN`/chave i18n crua na tela, id duplicado.
+3. **Rode [audit.js](audit.js)** (leia o arquivo e execute o conteúdo como expressão; se a ferramenta exige função, envie `() => ` + conteúdo). Ele devolve achados medidos: scroll horizontal, elemento vazando, texto cortado, imagem quebrada, sobreposição, elemento coberto, alvo de toque pequeno, sem nome acessível, contraste baixo, `undefined`/`NaN`/chave i18n crua na tela, id duplicado, e a composição: controle cortado por container (`cortado-por-container`), texto por baixo de botão (`texto-sob-controle`), campo sozinho na última linha da grade (`campo-sozinho`), ações caindo em duas linhas no desktop (`acoes-quebradas`) e anel de foco empilhado (`foco-empilhado`). Com diálogo aberto, ele mede só o diálogo.
 4. **Screenshot + revisão visual** com a checklist da seção 4. O script pega o mensurável; o olho pega o resto. Confirme cada achado do script no screenshot antes de reportar (é heurístico).
-5. Role a página inteira; repita o passo 3 em páginas longas depois de rolar (lazy load, header fixo cobrindo conteúdo).
+5. **Tema escuro:** ligue pelo controle do próprio app (botão de tema), nunca acrescentando `.dark` à mão — a troca do app mexe em mais coisa e a injeção dá contraste falso. Rode o script de novo no escuro.
+6. Role a página inteira; repita o passo 3 em páginas longas depois de rolar (lazy load, header fixo cobrindo conteúdo).
 
 ## 3. Testar funções
 
 Em cada tela, cada controle: botão, link, aba, menu, dropdown, modal, accordion, paginação, filtro, busca, upload.
 
 - Clique e confirme o efeito esperado (navega, abre, fecha, atualiza dados, mostra toast). Modal fecha por X, Esc e clique fora; foco volta ao gatilho.
+- **Foco se testa com clique de verdade** (ação `click` do browser, por ref ou coordenada), não com `el.click()` via JS: o clique programático não move o foco e o teste de "foco volta ao gatilho" dá falso positivo ou falso negativo. Para cada diálogo: clique no gatilho, Esc, e confira `document.activeElement` = o gatilho.
+- **Teclado nas abas e no foco:** leve o foco por teclado (Tab/setas) e tire screenshot ampliado do item focado — o anel tem que ser **um só** (anel duplo = `ring` + `outline`/borda empilhados).
 - **Formulários:** enviar vazio (validação aparece no campo certo, mensagem diz o que fazer), dado inválido, dado válido (só em ambiente de teste). Botão desabilita durante o envio (sem duplo envio). Erro da API vira mensagem, não tela branca.
 - **Teclado:** Tab percorre em ordem lógica, foco sempre visível, Enter/Espaço acionam, sem armadilha de foco.
 - **Navegação:** voltar, recarregar e abrir a URL direto (deep link) mantêm estado coerente.
@@ -41,6 +47,11 @@ Em cada tela, cada controle: botão, link, aba, menu, dropdown, modal, accordion
 
 ## 4. Checklist UX/UI
 
+- **Composição (apontado por usuário, vale sempre):**
+  - Barra de ações e cabeçalho de registro (seletor, status, metadados, botões) ficam **numa linha só no desktop** (≥ 1024px); metadado longo trunca com `title` em vez de quebrar. Abaixo de `lg` pode quebrar, mas sem sobrepor nem cortar — confira em 768 e 375 depois de qualquer ajuste de "uma linha".
+  - Grade de formulário **sem campo sozinho na linha**: 4 campos não vão em 3 colunas (3 + 1); use 2×2 ou 4 colunas, ou faça o último ocupar a linha toda.
+  - Item que pertence a uma faixa (ex.: "+ BU" das abas) fica na mesma linha dela, também no celular.
+- **Semântica:** legenda e rótulo de estado batem com o significado **no contexto**. Componente reaproveitado (ex.: mapa de UFs de "permitidas" usado numa regra "não captar em") precisa de legenda própria ("✓ marcada"), não a do uso original.
 - **Layout:** alinhamento em grid; espaçamentos seguem uma escala consistente; nada cortado, sobreposto ou vazando; sem scroll horizontal no mobile; header/footer fixos não cobrem conteúdo; ordem visual = ordem de leitura.
 - **Tipografia:** hierarquia clara (título > subtítulo > corpo); poucos tamanhos por bloco; linhas de 45–90 caracteres; texto truncado tem tooltip ou forma de ver completo.
 - **Cor e contraste:** texto 4.5:1, texto grande e ícones/bordas de controle 3:1; estado (erro, sucesso, selecionado) nunca só por cor.
@@ -52,7 +63,7 @@ Em cada tela, cada controle: botão, link, aba, menu, dropdown, modal, accordion
 
 ## 5. Relatório
 
-Grave `qa-report.md` na raiz do projeto (ou na pasta atual):
+Grave `qa-report.md` na raiz do projeto (ou na pasta atual). **Se já existe um `qa-report.md` versionado de outra entrega, não sobrescreva:** grave junto dos artefatos da feature (ex.: `docs/artefatos/<feature>/qa-report.md`) ou como `qa-report-<feature>.md`.
 
 ```markdown
 # QA — <app> — <data>
@@ -71,4 +82,6 @@ Telas: N · Viewports: 375 / 768 / 1440 · Achados: X crítico, Y alto, Z médio
 - **Veredito:** REPROVADO se houver crítico ou alto; COM RESSALVAS se só médio/baixo.
 - Salve screenshots dos achados em `qa-screens/` quando a ferramenta permitir salvar arquivo; senão descreva a evidência.
 - Com código, aponte `arquivo:linha` provável da causa.
-- Não corrija nada sem o usuário pedir. Ao final, ofereça corrigir os críticos e altos.
+- Não corrija nada sem o usuário pedir. Ao final, ofereça corrigir os críticos e altos. Exceção: regressão que **você** acabou de introduzir na mesma sessão (ex.: o ajuste pedido quebrou outro viewport) — corrija, registre como "corrigido durante o QA" e reconfira.
+- Descarte falso positivo com motivo no relatório: rótulo em caixa alta semibold com ≥ 3:1 (permitido pelo `design.md` §5; o script já ignora), fundo atrás de diálogo aberto, transbordo de poucos px que não aparece.
+- **Achado que o usuário aponta e o QA não pegou** é lacuna desta skill: depois de corrigir, proponha acrescentar a checagem ao `audit.js` (com caso em `test/fixture.html`) ou a regra neste checklist.

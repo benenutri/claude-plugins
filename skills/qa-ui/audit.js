@@ -52,7 +52,7 @@
       const clamp = s.getPropertyValue('-webkit-line-clamp');
       if (s.textOverflow === 'ellipsis' || (clamp && clamp !== 'none')) { if (!e.closest('[title]')) add('truncado-sem-title', 'baixo', e, txt(e)); }
       else add('texto-cortado', 'medio', e, txt(e));
-    } else if (!clipX && !clipY && s.display !== 'inline' && (overX || overY)) add('texto-transbordando', 'medio', e, txt(e));
+    } else if (!clipX && !clipY && s.display !== 'inline' && (e.scrollWidth > e.clientWidth + 6 || e.scrollHeight > e.clientHeight + 6)) add('texto-transbordando', 'medio', e, txt(e));
   }
 
   // 3. Imagens
@@ -63,7 +63,10 @@
 
   // 4. Elementos interativos: nome acessível, alvo, cobertos, sobrepostos
   const INTER = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem],[role=combobox],[tabindex]:not([tabindex="-1"])';
-  const inter = [...document.querySelectorAll(INTER)].filter(visible);
+  // Diálogo aberto: o fundo fica atrás do overlay de propósito; mede só o que está no diálogo.
+  const modal = [...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(visible).pop();
+  const noEscopo = e => !modal || modal.contains(e);
+  const inter = [...document.querySelectorAll(INTER)].filter(visible).filter(noEscopo);
   const accName = e => {
     const by = (e.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => id && document.getElementById(id)?.textContent).join(' ');
     const field = /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName);
@@ -85,6 +88,43 @@
         add('coberto', 'alto', e, `centro coberto por ${sel(top)}`);
     }
   }
+  // Controle cortado por um ancestral com overflow hidden/clip (o botão some pela metade e
+  // nada rola para mostrá-lo). Container com scroll (auto/scroll) não conta.
+  for (const e of inter) {
+    const r = R(e);
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = cs(p), cx = /hidden|clip/.test(s.overflowX), cy = /hidden|clip/.test(s.overflowY);
+      if (!cx && !cy) continue;
+      const q = R(p);
+      const fora = (cx && (r.right > q.right + 1 || r.left < q.left - 1)) || (cy && (r.bottom > q.bottom + 1 || r.top < q.top - 1));
+      if (fora) { add('cortado-por-container', 'alto', e, `"${txt(e) || accName(e)}" passa da borda de ${sel(p)} (overflow ${s.overflowX}/${s.overflowY})`); break; }
+    }
+  }
+
+  // Texto (status, rótulo, metadado) por baixo de um controle: o overlap entre interativos
+  // não pega quando só um dos dois é clicável.
+  const textos = vis.filter(e => ownText(e) && noEscopo(e) && !e.closest(INTER) && !fixedish(e)).slice(0, 400);
+  // ponytail: 400 textos x 300 interativos; suficiente para uma tela
+  for (const t of textos) for (const e of inter.slice(0, 300)) {
+    if (fixedish(e) || e.contains(t) || t.contains(e) || [...(e.labels || [])].some(l => l.contains(t))) continue;
+    const a = R(t), b = R(e);
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (w > 4 && h > 4) { add('texto-sob-controle', 'alto', t, `"${txt(t)}" sob ${sel(e)} (${Math.round(w)}x${Math.round(h)}px)`); break; }
+  }
+
+  // Anel de foco empilhado: ring + outline (ou ring sem desligar o outline do navegador /
+  // da rede de segurança global) desenham dois anéis. Lido das classes utilitárias.
+  const FOCO = /^(focus|focus-visible|focus-within):/;
+  for (const e of inter) {
+    const cl = [...e.classList];
+    const fv = cl.filter(c => FOCO.test(c));
+    const ring = fv.some(c => /:ring(-\d|-\[|$)/.test(c));
+    const outlineLarg = fv.some(c => /:outline(-\d|-\[\d|$)/.test(c));
+    const outlineOff = cl.some(c => /(^|:)outline-(none|hidden)$/.test(c));
+    if (ring && (outlineLarg || !outlineOff))
+      add('foco-empilhado', 'medio', e, `${outlineLarg ? 'ring + outline' : 'ring sem outline-none'} no foco: ${fv.join(' ')}`);
+  }
+
   // ponytail: O(n²) limitado a 300 interativos; suficiente para uma tela
   const ov = inter.slice(0, 300).filter(e => !fixedish(e));
   for (let i = 0; i < ov.length; i++) for (let j = i + 1; j < ov.length; j++) {
@@ -119,7 +159,8 @@
     const fg = blend(rgba(s.color), bg);
     const size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && +s.fontWeight >= 700);
     const [hi, lo] = [lum(fg), lum(bg)].sort((m, n) => n - m), cr = (hi + 0.05) / (lo + 0.05), min = large ? 3 : 4.5;
-    if (cr < min) add('contraste-baixo', 'medio', e, `${cr.toFixed(2)}:1 (mín ${min}) ${s.color} sobre rgb(${bg.slice(0, 3).map(Math.round)}) — "${txt(e)}"`);
+    const rotuloCaixaAlta = s.textTransform === 'uppercase' && +s.fontWeight >= 600 && cr >= 3;
+    if (cr < min && !rotuloCaixaAlta) add('contraste-baixo', 'medio', e, `${cr.toFixed(2)}:1 (mín ${min}) ${s.color} sobre rgb(${bg.slice(0, 3).map(Math.round)}) — "${txt(e)}"`);
   }
 
   // 6. Conteúdo inválido na tela (bug de dado/binding)
@@ -134,7 +175,33 @@
   }
   document.querySelectorAll('input,textarea').forEach(i => { if (/^(undefined|null|NaN|\[object Object\])$/.test(i.value)) add('conteudo-invalido', 'alto', i, `valor "${i.value}"`); });
 
-  // 7. IDs duplicados
+  // 7. Composição
+  // Campo sozinho: grade de formulário com 2+ colunas cuja última linha tem um campo só
+  // (4 campos em 3 colunas = 3 + 1). Item que ocupa a largura toda é intencional.
+  const CAMPO = 'input:not([type=hidden]),select,textarea,[role=combobox],[role=checkbox],[role=switch]';
+  for (const g of vis) {
+    if (!noEscopo(g) || !/grid/.test(cs(g).display)) continue;
+    const cols = cs(g).gridTemplateColumns.split(' ').filter(Boolean).length;
+    const filhos = [...g.children].filter(c => visible(c) && c.querySelector(CAMPO));
+    if (cols < 2 || filhos.length < 2 || filhos.length !== [...g.children].filter(visible).length) continue;
+    const linhas = new Map();
+    for (const c of filhos) { const k = Math.round(R(c).top); linhas.set(k, (linhas.get(k) || 0) + 1); }
+    const ult = [...linhas.entries()].sort((a, b) => a[0] - b[0]).pop();
+    const ultimo = filhos[filhos.length - 1];
+    if (linhas.size > 1 && ult[1] === 1 && R(ultimo).width < R(g).width * 0.9)
+      add('campo-sozinho', 'medio', ultimo, `${filhos.length} campos em ${cols} colunas: a última linha tem um só ("${txt(ultimo).slice(0, 40)}") — troque o nº de colunas (ex.: 4 campos → 2×2 ou 4 colunas) ou faça o campo ocupar a linha`);
+  }
+  // Ações quebradas: no desktop, botões irmãos numa faixa flex-wrap caindo em linhas
+  // diferentes (cabeçalho, barra de versão, rodapé de formulário). Uma linha só.
+  if (vw >= 1024) for (const f of vis) {
+    if (!noEscopo(f) || cs(f).flexWrap !== 'wrap' || !/flex/.test(cs(f).display)) continue;
+    const botoes = [...f.children].filter(c => visible(c) && c.matches('button,a[href],[role=button]'));
+    if (botoes.length < 2) continue;
+    const tops = new Set(botoes.map(b => Math.round(R(b).top / 8)));
+    if (tops.size > 1) add('acoes-quebradas', 'medio', f, `${botoes.length} ações em ${tops.size} linhas a ${vw}px: ${botoes.map(txt).join(' | ').slice(0, 80)}`);
+  }
+
+  // 8. IDs duplicados
   const ids = {};
   document.querySelectorAll('[id]').forEach(e => { ids[e.id] = (ids[e.id] || 0) + 1; });
   Object.entries(ids).filter(([, n]) => n > 1).forEach(([id, n]) => add('id-duplicado', 'baixo', null, `#${id} ×${n}`));

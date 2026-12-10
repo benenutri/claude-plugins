@@ -24,5 +24,29 @@
   <span id="dup">a</span><span id="dup">b</span>                                                  <!-- [esperado: id-duplicado] -->
   <button id="coberto" style="margin-top:20px;padding:10px">Enviar</button>
   <div style="position:absolute;left:0;width:300px;height:60px;margin-top:-50px;background:rgba(255,0,0,.3)"></div> <!-- [esperado: coberto] -->
+
+  <!-- casos da 0.14.0 -->
+  <div style="display:flex;width:260px;overflow:hidden;gap:8px">
+    <button style="flex:none;width:150px;height:36px">Salvar</button><button id="cortado-btn" style="flex:none;width:150px;height:36px">Comparar</button> <!-- [esperado: cortado-por-container] -->
+  </div>
+  <div style="position:relative;height:40px">
+    <span id="status" style="position:absolute;left:0;top:10px">rascunho</span>                    <!-- [esperado: texto-sob-controle] -->
+    <button style="position:absolute;left:20px;top:0;width:140px;height:36px">Salvar rascunho</button>
+  </div>
+  <div id="grade-3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:600px">  <!-- [esperado: campo-sozinho] -->
+    <label>A <input></label><label>B <input></label><label>C <input></label><label>D <input></label>
+  </div>
+  <div id="ok-grade-2" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:600px">
+    <label>A <input></label><label>B <input></label><label>C <input></label><label>D <input></label>
+  </div>
+  <div id="ok-grade-linha" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:600px">
+    <label>A <input></label><label>B <input></label><label style="grid-column:1/-1">Observação <input></label>
+  </div>
+  <div id="barra" style="display:flex;flex-wrap:wrap;gap:8px;width:300px">                          <!-- [esperado: acoes-quebradas] (viewport >= 1024) -->
+    <button style="width:130px;height:36px">Salvar rascunho</button><button style="width:130px;height:36px">Gerar palavras</button><button style="width:130px;height:36px">Comparar</button>
+  </div>
+  <button id="foco-duplo" class="focus-visible:ring-2 focus-visible:outline-1" style="padding:10px">Aba</button>      <!-- [esperado: foco-empilhado] -->
+  <button id="ok-foco" class="outline-none focus-visible:ring-2" style="padding:10px">Aba ok</button>
+  <p id="ok-rotulo" style="text-transform:uppercase;font-weight:600;font-size:11px;color:#7c8579">Operação</p>
 </body>
 </html>
