@@ -48,5 +48,38 @@
   <button id="foco-duplo" class="focus-visible:ring-2 focus-visible:outline-1" style="padding:10px">Aba</button>      <!-- [esperado: foco-empilhado] -->
   <button id="ok-foco" class="outline-none focus-visible:ring-2" style="padding:10px">Aba ok</button>
   <p id="ok-rotulo" style="text-transform:uppercase;font-weight:600;font-size:11px;color:#7c8579">Operação</p>
+  <!-- Casos da triagem do licitacao-benenutri (filtros, tile de KPI, lista de itens do edital). -->
+  <div id="filtros" style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;width:700px">     <!-- [esperado: item-esticado] (viewport >= 1024) -->
+    <label style="width:150px">Prioridade <select><option>Todas</option></select></label><label style="width:150px">Quadro <select><option>Todos</option></select></label>
+    <button style="width:100%;text-align:left;background:none;border:0;padding:8px">Esconder as que já passaram</button><button aria-label="Ler de novo" style="width:32px;height:32px">↻</button>
+  </div>
+  <div id="ok-filtros" style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;width:900px">
+    <label style="width:150px">Prioridade <select><option>Todas</option></select></label><label style="width:150px">Quadro <select><option>Todos</option></select></label>
+    <button style="background:none;border:0;padding:8px">Esconder as que já passaram</button><button aria-label="Ler de novo" style="width:32px;height:32px">↻</button>
+  </div>
+  <div style="display:flex;gap:8px">
+    <div style="width:150px;border:1px solid #ccc;padding:8px"><div><span id="kpi" style="font-size:28px;font-weight:700;white-space:nowrap">R$ 2.710.242,60</span></div></div>  <!-- [esperado: vaza-da-caixa] -->
+    <div style="width:320px;border:1px solid #ccc;padding:8px"><div><span id="ok-kpi" style="font-size:28px;font-weight:700;white-space:nowrap">R$ 2.710.242,60</span></div></div>
+  </div>
+  <div id="repetido" style="width:300px;border:1px solid #ccc;padding:8px"><b>19/11/2026</b><br><small>19/11/2026 às 08:30</small></div>  <!-- [esperado: dado-repetido] -->
+  <ul style="list-style:none;padding:0">
+    <li style="width:260px"><span id="clamp" title="texto completo" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">DIETA INFANTIL Indicação: 0 a 6 meses Aspecto físico: pó Uso: enteral ou oral Fonte de proteína: soro de leite e caseína Fonte de carboidrato: lactose</span></li>  <!-- [esperado: clamp-sem-ver-mais] (title não basta) -->
+  </ul>
+  <ul style="list-style:none;padding:0">
+    <li style="width:260px"><span id="ok-clamp" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">DIETA INFANTIL Indicação: 0 a 6 meses Aspecto físico: pó Uso: enteral ou oral Fonte de proteína: soro de leite e caseína Fonte de carboidrato: lactose</span><button>ver mais</button></li>
+  </ul>
+  <div style="width:34px"><span id="rotulo">lote 1</span></div>                                       <!-- [esperado: rotulo-quebrado] -->
+  <p id="negrito" style="font-weight:700;width:900px">CALDO DE CARNE BOVINA EM PÓ, EMBALAGENS DE 01 KG, CONTER NA FORMULAÇÃO: SAL, GORDURA VEGETAL, GLUTAMATO MONOSSÓDICO, AÇÚCAR, CEBOLA, ALHO, CARNE BOVINA, SALSA E CEBOLINHA.</p>  <!-- [esperado: negrito-longo] -->
+  <p id="curta" style="width:150px">O objeto é majoritariamente de gêneros alimentícios de uso geral, marginal ao portfólio de nutrição clínica. Apenas os itens 142 e 143 do Lote 1 se aproximam do portfólio, uma fração pequena dos 181 itens do edital.</p>  <!-- [esperado: linha-curta] -->
+  <table id="tabela">                                                                                <!-- [esperado: coluna-vazia, linhas-todas-apagadas] -->
+    <thead><tr><th>Nº</th><th>Item</th><th>Valor estimado</th></tr></thead>
+    <tbody><tr style="opacity:.6"><td>1</td><td>Açúcar</td><td>—</td></tr><tr style="opacity:.6"><td>2</td><td>Arroz</td><td>—</td></tr><tr style="opacity:.6"><td>3</td><td>Feijão</td><td>—</td></tr></tbody>
+  </table>
+  <table id="ok-tabela">
+    <thead><tr><th>Nº</th><th>Valor</th><th>Ações</th></tr></thead>
+    <tbody><tr><td>1</td><td>R$ 10,00</td><td><button aria-label="editar">✎</button></td></tr><tr><td>2</td><td>—</td><td><button aria-label="editar">✎</button></td></tr><tr><td>3</td><td>R$ 5,00</td><td><button aria-label="editar">✎</button></td></tr></tbody>
+  </table>
+  <section><ul id="lista-longa"><li>Item 1</li><li>Item 2</li><li>Item 3</li><li>Item 4</li><li>Item 5</li><li>Item 6</li><li>Item 7</li><li>Item 8</li><li>Item 9</li><li>Item 10</li><li>Item 11</li><li>Item 12</li><li>Item 13</li><li>Item 14</li><li>Item 15</li><li>Item 16</li><li>Item 17</li><li>Item 18</li><li>Item 19</li><li>Item 20</li><li>Item 21</li><li>Item 22</li><li>Item 23</li><li>Item 24</li><li>Item 25</li><li>Item 26</li><li>Item 27</li><li>Item 28</li><li>Item 29</li><li>Item 30</li></ul></section>                                              <!-- [esperado: lista-longa-sem-busca] -->
+  <section><input type="search" aria-label="Buscar item"><ul id="ok-lista"><li>Item 1</li><li>Item 2</li><li>Item 3</li><li>Item 4</li><li>Item 5</li><li>Item 6</li><li>Item 7</li><li>Item 8</li><li>Item 9</li><li>Item 10</li><li>Item 11</li><li>Item 12</li><li>Item 13</li><li>Item 14</li><li>Item 15</li><li>Item 16</li><li>Item 17</li><li>Item 18</li><li>Item 19</li><li>Item 20</li><li>Item 21</li><li>Item 22</li><li>Item 23</li><li>Item 24</li><li>Item 25</li><li>Item 26</li><li>Item 27</li><li>Item 28</li><li>Item 29</li><li>Item 30</li></ul></section>
 </body>
 </html>

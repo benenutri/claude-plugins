@@ -30,6 +30,13 @@
     return r.width >= 2 && r.height >= 2 && (e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true);
   };
   const ownText = e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+  // Texto próprio (sem o dos filhos) e quantas linhas ele ocupa na tela, medido pelos retângulos de cada linha.
+  const proprio = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
+  const linhas = e => {
+    const tops = new Set(), rg = document.createRange();
+    for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width > 0) tops.add(Math.round(q.top / 4)); }
+    return tops.size;
+  };
 
   const els = [...document.body.querySelectorAll('*')].slice(0, MAX_ELS)
     .filter(e => e instanceof HTMLElement && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BR)$/.test(e.tagName));
@@ -43,6 +50,14 @@
   leaks.forEach(e => { if (!leaks.has(e.parentElement)) add('vaza-viewport', 'medio', e, `left=${Math.round(R(e).left)} right=${Math.round(R(e).right)} viewport=${vw}`); });
 
   // 2. Texto cortado / transbordando
+  // Texto em várias linhas cortado (line-clamp) pede um controle visível para abrir: "ver mais",
+  // "mostrar mais", ou um botão com aria-expanded, na mesma célula/linha/item.
+  const VER_MAIS = /ver mais|mostrar mais|ler mais|ver tudo|ver completo|expandir/i;
+  const temVerMais = e => {
+    const lugar = e.closest('td,li,article,[role=row],[role=listitem],[role=cell]') || e.parentElement?.parentElement || e.parentElement;
+    return !!lugar && [...lugar.querySelectorAll('button,a,[role=button],summary,[aria-expanded]')]
+      .some(c => !c.contains(e) && visible(c) && (c.hasAttribute('aria-expanded') || VER_MAIS.test(c.textContent || '')));
+  };
   for (const e of vis) {
     if (!ownText(e)) continue;
     const s = cs(e);
@@ -50,7 +65,9 @@
     const overX = e.scrollWidth > e.clientWidth + 1, overY = e.scrollHeight > e.clientHeight + 2;
     if ((clipX && overX) || (clipY && overY)) {
       const clamp = s.getPropertyValue('-webkit-line-clamp');
-      if (s.textOverflow === 'ellipsis' || (clamp && clamp !== 'none')) { if (!e.closest('[title]')) add('truncado-sem-title', 'baixo', e, txt(e)); }
+      const multi = clamp && clamp !== 'none';
+      if (multi) { if (!temVerMais(e)) add('clamp-sem-ver-mais', 'medio', e, `texto cortado em ${clamp} linhas sem "ver mais" por perto (title não serve: não aparece no toque nem se descobre): "${txt(e)}"`); }
+      else if (s.textOverflow === 'ellipsis') { if (!e.closest('[title]')) add('truncado-sem-title', 'baixo', e, txt(e)); }
       else add('texto-cortado', 'medio', e, txt(e));
     } else if (!clipX && !clipY && s.display !== 'inline' && (e.scrollWidth > e.clientWidth + 6 || e.scrollHeight > e.clientHeight + 6)) add('texto-transbordando', 'medio', e, txt(e));
   }
@@ -199,6 +216,97 @@
     if (botoes.length < 2) continue;
     const tops = new Set(botoes.map(b => Math.round(R(b).top / 8)));
     if (tops.size > 1) add('acoes-quebradas', 'medio', f, `${botoes.length} ações em ${tops.size} linhas a ${vw}px: ${botoes.map(txt).join(' | ').slice(0, 80)}`);
+  }
+
+  // Item esticado: numa faixa flex-wrap (filtros, cabeçalho), um item ocupa a largura toda sem
+  // precisar (w-full num checkbox, flex-1 num rótulo) e empurra os outros para linhas novas.
+  if (vw >= 1024) for (const f of vis) {
+    if (!noEscopo(f) || cs(f).flexWrap !== 'wrap' || !/flex/.test(cs(f).display)) continue;
+    const filhos = [...f.children].filter(visible);
+    const tops = new Set(filhos.map(c => Math.round(R(c).top / 8)));
+    if (filhos.length < 2 || tops.size < 2) continue;
+    const W = R(f).width, rg = document.createRange();
+    for (const c of filhos) {
+      if (R(c).width < W * 0.9) continue;
+      rg.selectNodeContents(c);
+      const conteudo = rg.getBoundingClientRect().width;
+      if (conteudo > 0 && conteudo < W * 0.5)
+        add('item-esticado', 'medio', c, `"${txt(c)}" ocupa ${Math.round(R(c).width)}px da faixa, mas o conteúdo tem ${Math.round(conteudo)}px: a faixa cai em ${tops.size} linhas a ${vw}px — deixe o item do tamanho do conteúdo para caber numa linha`);
+    }
+  }
+
+  // Texto ou número saindo da caixa (cartão, tile de KPI, painel com borda) — inclusive span
+  // inline, que o transbordo do item 2 não mede. Caixa = ancestral com borda dos dois lados.
+  const caixaDe = e => {
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = cs(p);
+      if (/auto|scroll/.test(s.overflowX)) return null; // rola por dentro: não vaza
+      if (parseFloat(s.borderLeftWidth) > 0 && parseFloat(s.borderRightWidth) > 0) return p;
+    }
+    return null;
+  };
+  const vazou = new Set();
+  for (const e of vis) {
+    if (!ownText(e) || !noEscopo(e) || [...vazou].some(v => v.contains(e))) continue;
+    const box = caixaDe(e);
+    if (!box) continue;
+    const rg = document.createRange(); rg.selectNodeContents(e);
+    const t = rg.getBoundingClientRect(), b = R(box);
+    if (t.width > 0 && (t.right > b.right + 1 || t.left < b.left - 1)) {
+      vazou.add(e);
+      add('vaza-da-caixa', 'alto', e, `"${txt(e)}" passa ${Math.round(Math.max(t.right - b.right, b.left - t.left))}px da borda de ${sel(box)} — número/texto não pode cortar nem vazar: dê mais largura (menos colunas) ou reduza o tamanho`);
+    }
+  }
+
+  // Texto: rótulo curto quebrado em duas linhas ("lote / 1"), parágrafo inteiro em negrito,
+  // e texto corrido em coluna estreita demais (menos de ~40 caracteres por linha).
+  for (const e of vis) {
+    if (!ownText(e) || !noEscopo(e)) continue;
+    const t = proprio(e);
+    if (!t) continue;
+    const n = linhas(e);
+    if (t.length <= 16 && t.split(' ').length <= 3 && n > 1) add('rotulo-quebrado', 'baixo', e, `"${t}" quebra em ${n} linhas — rótulo curto fica numa linha (nowrap ou mais largura)`);
+    if (t.length >= 160 && +cs(e).fontWeight >= 600) add('negrito-longo', 'baixo', e, `${t.length} caracteres em negrito: destaque só o nome/título, o resto em peso normal — "${t.slice(0, 50)}"`);
+    if (t.length >= 200 && n >= 4 && t.length / n < 40) add('linha-curta', 'baixo', e, `texto corrido com ~${Math.round(t.length / n)} caracteres por linha (ideal 45–90): blocos lado a lado apertados — empilhe-os ou alargue — "${t.slice(0, 50)}"`);
+  }
+
+  // Dado repetido: a mesma data ou o mesmo valor duas vezes dentro da mesma caixa pequena
+  // (ex.: tile "Disputa" com a data no número e de novo na dica).
+  const caixas = vis.filter(e => noEscopo(e) && parseFloat(cs(e).borderLeftWidth) > 0 && parseFloat(cs(e).borderRightWidth) > 0);
+  for (const c of caixas) {
+    if (caixas.some(d => d !== c && c.contains(d))) continue; // só a caixa mais interna
+    if ((c.textContent || '').length > 200) continue;
+    const t = c.innerText.replace(/\s+/g, ' '); // innerText: o textContent emenda "<b>19/11</b><br>19/11" sem espaço
+    const vistos = {};
+    for (const m of t.match(/\b\d{2}\/\d{2}\/\d{4}\b|R\$\s?[\d.]+,\d{2}/g) || []) vistos[m] = (vistos[m] || 0) + 1;
+    const rep = Object.keys(vistos).find(k => vistos[k] > 1);
+    if (rep) add('dado-repetido', 'baixo', c, `"${rep}" aparece ${vistos[rep]}x na mesma caixa — mostre uma vez e use a dica para outra informação`);
+  }
+
+  // Tabelas: coluna sem dado em nenhuma linha (só "—"), todas as linhas apagadas (opacidade),
+  // e lista longa sem busca para achar o item.
+  const VAZIO = /^[\s—–\-]*$/;
+  for (const t of document.querySelectorAll('table')) {
+    if (!visible(t) || !noEscopo(t)) continue;
+    const rows = [...t.querySelectorAll('tbody tr')].filter(visible);
+    if (rows.length < 3) continue;
+    const ths = [...t.querySelectorAll('thead th')];
+    const nCols = Math.max(...rows.map(l => l.cells.length));
+    for (let c = 0; c < nCols; c++) {
+      const cel = rows.map(l => l.cells[c]);
+      if (cel.every(td => !td || (VAZIO.test(td.textContent || '') && !td.querySelector('button,a,input,select,svg,img,[role]'))))
+        add('coluna-vazia', 'baixo', ths[c] || t, `coluna "${ths[c] ? txt(ths[c]) : c + 1}" sem dado nas ${rows.length} linhas — esconda a coluna quando nenhum item tem o dado`);
+    }
+    const apagada = l => +cs(l).opacity < 1 || [...l.cells].every(td => +cs(td).opacity < 1);
+    if (rows.every(apagada)) add('linhas-todas-apagadas', 'baixo', t, `as ${rows.length} linhas estão esmaecidas: apagar tudo não destaca nada e derruba o contraste`);
+  }
+  for (const l of [...document.querySelectorAll('table, ul, ol, [role=list]')].filter(e => visible(e) && noEscopo(e))) {
+    const n = l.tagName === 'TABLE' ? l.querySelectorAll('tbody tr').length : [...l.children].filter(c => /LI/.test(c.tagName) || c.getAttribute('role') === 'listitem').length;
+    if (n < 25) continue;
+    const lugar = l.closest('[role=dialog],[role=alertdialog],section,main') || document.body;
+    const busca = lugar.querySelector('input[type=search],[role=searchbox],input[placeholder*="busc" i],input[placeholder*="filtr" i],input[placeholder*="pesquis" i]');
+    const paginada = [...lugar.querySelectorAll('button,a')].some(b => /próxim|anterior|carregar mais/i.test(b.textContent || b.getAttribute('aria-label') || ''));
+    if (!busca && !paginada) add('lista-longa-sem-busca', 'medio', l, `${n} itens de uma vez sem busca nem paginação — ponha uma busca (e os itens que importam primeiro)`);
   }
 
   // 8. IDs duplicados
